@@ -1,0 +1,110 @@
+<main class="page">
+  <header class="header">
+    <div>
+      <h1>Volvo-9 (BLR → Whitefield)</h1>
+      <p class="occupancy-text">
+        Occupancy:
+        <strong>{{ seatService.bookedCount() }}/{{ seatService.totalSeats }}</strong>
+        booked ({{ seatService.occupancyPercent() }}%)
+      </p>
+    </div>
+
+    <span class="zone-chip" [class]="'zone-' + seatService.occupancyZone().toLowerCase()">
+      {{ seatService.occupancyZone() }} ZONE
+    </span>
+  </header>
+
+  @if (seatService.bannerMessage(); as banner) {
+    <section class="banner" role="alert">
+      <span>{{ banner }}</span>
+      <button
+        type="button"
+        class="banner-close"
+        (click)="seatService.dismissBanner()"
+        aria-label="Dismiss message"
+      >
+        ✕
+      </button>
+    </section>
+  }
+
+  @if (seatService.toastMessage(); as toast) {
+    <div class="toast" role="status" aria-live="polite">
+      {{ toast }}
+    </div>
+  }
+
+  <div class="layout">
+    <section class="grid-panel">
+      <div class="seat-grid" role="group" aria-label="Bus seat selection grid">
+        @for (row of seatService.seatRows(); track $index) {
+          <div class="seat-row">
+            @for (seat of row; track seat.seatNo) {
+              @let visual = getSeatVisual(seat);
+              <button
+                type="button"
+                class="seat-btn"
+                [class]="visual.cssClass"
+                [attr.aria-disabled]="seat.bookedBy === 'OTHER'"
+                [attr.aria-label]="'Seat ' + seat.seatNo + ' - ' + visual.label"
+                [title]="seat.bookedBy === 'OTHER' ? 'Seat unavailable' : visual.label"
+                (click)="onSeatClick(seat.seatNo)"
+              >
+                <span class="seat-symbol" aria-hidden="true">{{ visual.symbol }}</span>
+                <span class="seat-number">{{ formatSeatNo(seat.seatNo) }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <ul class="legend">
+        @for (item of legendItems; track item.status) {
+          <li class="legend-item">
+            <span class="legend-swatch" [class]="item.cssClass" aria-hidden="true">
+              {{ item.symbol }}
+            </span>
+            <span>{{ item.label }}</span>
+          </li>
+        }
+      </ul>
+      <p class="zone-legend">
+        Zones: Green ≤ 60% · Yellow &gt; 60%–90% · Red &gt; 90% · Blocked &gt; 99.5%
+      </p>
+    </section>
+
+    <aside class="summary-panel">
+      <div class="summary-header">
+        <h2>My Seats ({{ seatService.mySeats().length }})</h2>
+        @if (seatService.mySeats().length > 0) {
+          <button
+            type="button"
+            class="clear-btn"
+            (click)="seatService.clearAllMySeats()"
+          >
+            Clear All
+          </button>
+        }
+      </div>
+
+      @if (seatService.mySeats().length === 0) {
+        <p class="empty-text">No seats selected yet. Click any available seat to book.</p>
+      } @else {
+        <ul class="my-seat-list">
+          @for (seatNo of seatService.mySeats(); track seatNo) {
+            <li class="my-seat-item">
+              <span>Seat {{ formatSeatNo(seatNo) }}</span>
+              <button
+                type="button"
+                class="cancel-btn"
+                (click)="seatService.cancelMySeat(seatNo)"
+              >
+                Cancel
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+  </div>
+</main>
